@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>Evokomoribi 自动修复</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;padding:20px}.container{max-width:800px;margin:0 auto;background:white;border-radius:12px;padding:40px}button{background:#667eea;color:white;border:none;padding:12px 24px;border-radius:6px;cursor:pointer;margin:10px 0}button:disabled{background:#ccc}.log{background:#1e1e1e;color:#d4d4d4;padding:15px;border-radius:6px;font-family:monospace;margin-top:15px;max-height:300px;overflow-y:auto}.success{color:#4ade80}.error{color:#f87171}</style></head><body>
+<div class="container"><h1>🔧 自动修复工具</h1>
+<button onclick="fixAll()">🚀 一键修复所有问题</button>
+<div id="log" class="log"></div></div>
+<script>
+const BASE='https://xucochecmnqnfjczkcqt.supabase.co/functions/v1/make-server-b849c243';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1Y29jaGVjbW5xbmZqY3prY3F0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDUzMTk1NjEsImV4cCI6MjA2MDg5NTU2MX0.E0m9TE79dU5PcKP0nxMd4BFWyUCNwdR-7_g9NWI-QLg';
+function log(msg,type='info'){
+  const d=document.getElementById('log');
+  d.innerHTML+=`<div class="${type}">${type==='success'?'✅':'❌'} ${msg}</div>`;
+  d.scrollTop=d.scrollHeight;
+}
+async function fixAll(){
+  log('开始自动修复...');
+  log('步骤 1: 检测 Edge Function');
+  try{
+    const r=await fetch(BASE+'/health',{headers:{'Authorization':'Bearer '+KEY}});
+    if(r.ok){log('Edge Function 正常运行','success');}
+    else{log('Edge Function 未部署','error');return;}
+  }catch(e){log('连接失败: '+e.message,'error');return;}
+  
+  log('步骤 2: 创建管理员账户');
+  try{
+    const r=await fetch(BASE+'/signup',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+KEY},
+      body:JSON.stringify({email:'vollipop001@gmail.com',password:'hqqyes123!',name:'Admin'})
+    });
+    const d=await r.json();
+    if(r.ok){log('账户创建成功','success');}
+    else if(d.error&&d.error.includes('already')){log('账户已存在','success');}
+    else{log('创建失败: '+d.error,'error');return;}
+  }catch(e){log('请求失败: '+e.message,'error');return;}
+  
+  log('步骤 3: 测试登录');
+  try{
+    const r=await fetch('https://xucochecmnqnfjczkcqt.supabase.co/auth/v1/token?grant_type=password',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','apikey':KEY},
+      body:JSON.stringify({email:'vollipop001@gmail.com',password:'hqqyes123!'})
+    });
+    const d=await r.json();
+    if(r.ok&&d.access_token){
+      log('登录成功','success');
+      localStorage.setItem('adminToken',d.access_token);
+      log('Token 已保存','success');
+      log('✅ 修复完成！','success');
+      setTimeout(()=>window.location.href='https://evokomoribi.com/admin/login',2000);
+    }else{log('登录失败: '+d.error,'error');}
+  }catch(e){log('请求失败: '+e.message,'error');}
+}
+</script></body></html>
